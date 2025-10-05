@@ -37,45 +37,21 @@ const PoseEstimationScreen: React.FC = () => {
   
   const router = useRouter();
 
-  // Initialize TensorFlow.js and load pose detection model
-  useEffect(() => {
-    let isMounted = true;
-
-    const initializeTensorFlow = async () => {
-      try {
-        console.log('Initializing TensorFlow.js...');
-        
-        // Wait for TensorFlow.js to be ready
-        await tf.ready();
-        console.log('TensorFlow.js is ready');
-
-        // Create pose detector with MoveNet Lightning model
-        const detector = await posedetection.createDetector(
-          posedetection.SupportedModels.MoveNet,
-          {
-            modelType: posedetection.movenet.modelType.SINGLEPOSE_LIGHTNING
-          }
-        );
-        
-        if (isMounted) {
-          detectorRef.current = detector;
-          setIsModelLoaded(true);
-          console.log('Pose detection model loaded successfully');
-        }
-      } catch (error) {
-        console.error('Error initializing TensorFlow.js:', error);
-        Alert.alert('Error', 'Failed to initialize pose detection model');
-      }
-    };
-
-    initializeTensorFlow();
-
-    return () => {
-      isMounted = false;
-      if (animationFrameRef.current) {
-        cancelAnimationFrame(animationFrameRef.current);
-      }
-    };
+  // Handle pose detection callback
+  const handlePoseDetected = useCallback((detectedPoses: Pose[]) => {
+    setPoses(detectedPoses);
+    
+    // Update statistics
+    if (detectedPoses.length > 0) {
+      const totalConfidence = detectedPoses.reduce((sum, pose) => sum + (pose.score || 0), 0);
+      const avgConfidence = totalConfidence / detectedPoses.length;
+      
+      setPoseStats(prev => ({
+        totalPoses: prev.totalPoses + detectedPoses.length,
+        averageConfidence: avgConfidence,
+        detectionRate: prev.detectionRate + 1
+      }));
+    }
   }, []);
 
   const requestCameraPermission = async () => {
