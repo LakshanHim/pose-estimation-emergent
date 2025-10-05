@@ -12,8 +12,6 @@ import { Ionicons } from '@expo/vector-icons';
 import PoseDetectionCamera from './components/PoseDetectionCamera';
 import { useRouter } from 'expo-router';
 
-const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
-
 interface Keypoint {
   x: number;
   y: number;
@@ -28,14 +26,16 @@ interface Pose {
 
 const PoseEstimationScreen: React.FC = () => {
   const [permission, requestPermission] = useCameraPermissions();
-  const [isModelLoaded, setIsModelLoaded] = useState(false);
   const [isDetecting, setIsDetecting] = useState(false);
   const [poses, setPoses] = useState<Pose[]>([]);
   const [cameraType, setCameraType] = useState<CameraType>('back');
+  const [poseStats, setPoseStats] = useState({
+    totalPoses: 0,
+    averageConfidence: 0,
+    detectionRate: 0
+  });
   
-  const cameraRef = useRef<CameraView>(null);
-  const detectorRef = useRef<posedetection.PoseDetector | null>(null);
-  const animationFrameRef = useRef<number>();
+  const router = useRouter();
 
   // Initialize TensorFlow.js and load pose detection model
   useEffect(() => {
